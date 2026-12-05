@@ -13,7 +13,7 @@ use JsonSerializable;
 readonly class Test1 implements JsonSerializable
 {
     public function __construct(
-        public int $id,
+        public float $id,
         public string $email,
         public bool $admin,
         public ?string $changed,

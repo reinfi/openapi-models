@@ -55,7 +55,7 @@ class TypeResolverTest extends TestCase
                 'schema' => new Schema([
                     'type' => 'number',
                 ]),
-                'expectedType' => 'int',
+                'expectedType' => 'float',
             ],
             [
                 'schema' => new Schema([

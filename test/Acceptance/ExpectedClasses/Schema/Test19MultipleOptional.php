@@ -10,7 +10,7 @@ use JsonSerializable;
 readonly class Test19MultipleOptional implements JsonSerializable
 {
     public function __construct(
-        public ?int $id = null,
+        public ?float $id = null,
         public ?string $email = null,
         public ?bool $admin = null,
         public ?string $changed = null,
