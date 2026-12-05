@@ -102,6 +102,11 @@ components:
 For more information about nullable enums, see
 the [Swagger documentation](https://swagger.io/docs/specification/v3_0/data-models/enums/#nullable-enums).
 
+## Deprecated
+
+Setting `deprecated: true` on a schema, property or enum adds a `@deprecated` doc comment
+to the generated class, promoted property or enum.
+
 ## Date or DateTime
 
 The following schema has date/date-time properties.

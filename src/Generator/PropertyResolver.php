@@ -44,6 +44,10 @@ readonly class PropertyResolver
             $property->setNullable();
         }
 
+        if ($schema instanceof Schema && ($schema->deprecated ?? false) === true) {
+            $property->addComment('@deprecated');
+        }
+
         if (! $required) {
             $property->setDefaultValue(null)
                 ->setNullable();
