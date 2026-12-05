@@ -27,15 +27,14 @@ readonly class ConfigurationBuilder
             throw new InvalidArgumentException('Configuration must be an array');
         }
 
-        // Assign and validate paths
         $paths = $configurationValues['paths'] ?? [];
         if (! is_array($paths)) {
             throw new InvalidArgumentException('Paths must be an array');
         }
-        $paths = array_filter($paths, fn ($path) => is_string($path));
-        if (count($paths) !== count($paths)) {
+        if (count($paths) !== count(array_filter($paths, is_string(...)))) {
             throw new InvalidArgumentException('All paths must be strings');
         }
+        $paths = array_values(array_filter($paths, is_string(...)));
 
         // Assign and validate outputPath
         $outputPath = $configurationValues['outputPath'] ?? '';
