@@ -39,8 +39,8 @@ class DateTimeFormatResolver
             );
         }
 
-        if ($type === Types::OneOf) {
-            foreach ($schema->oneOf as $oneOfSchema) {
+        if ($type === Types::OneOf || $type === Types::AnyOf) {
+            foreach ($schema->oneOf ?? $schema->anyOf as $oneOfSchema) {
                 $type = $this->typeResolver->resolve($openApi, $oneOfSchema);
                 if (in_array($type, [Types::DateTime, Types::Date], true)) {
                     break;

@@ -34,10 +34,10 @@ class AllOfPropertySchemaResolver
                 continue;
             }
 
-            if ($type instanceof OneOfReference || $type === Types::OneOf) {
+            if ($type instanceof OneOfReference || $type === Types::OneOf || $type === Types::AnyOf) {
                 throw new InvalidAllOfException(
                     $propertyName,
-                    'oneOf is not allowed, because it can not be resolved to combinable types'
+                    'oneOf/anyOf is not allowed, because it can not be resolved to combinable types'
                 );
             }
 

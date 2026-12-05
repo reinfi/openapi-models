@@ -20,6 +20,7 @@ use Reinfi\OpenApiModels\Exception\UnresolvedArrayTypeException;
 use Reinfi\OpenApiModels\Exception\UnsupportedTypeForArrayException;
 use Reinfi\OpenApiModels\Exception\UnsupportedTypeForDictionaryException;
 use Reinfi\OpenApiModels\Exception\UnsupportedTypeForOneOfException;
+use Reinfi\OpenApiModels\Model\AnyOfReference;
 use Reinfi\OpenApiModels\Model\ArrayType;
 use Reinfi\OpenApiModels\Model\ClassModel;
 use Reinfi\OpenApiModels\Model\Imports;
@@ -72,7 +73,7 @@ readonly class ClassTransformer
 
         if (is_string($schemaType) || in_array(
             $schemaType,
-            [Types::Date, Types::DateTime, Types::OneOf, Types::Null],
+            [Types::Date, Types::DateTime, Types::OneOf, Types::AnyOf, Types::Null],
             true
         )) {
             return null;
@@ -145,6 +146,11 @@ readonly class ClassTransformer
                     $type = Types::OneOf;
                 }
 
+                if ($type instanceof AnyOfReference) {
+                    $property = $type->schema;
+                    $type = Types::AnyOf;
+                }
+
                 if ($type === Types::Date || $type === Types::DateTime) {
                     if ($configuration->dateTimeAsObject) {
                         $imports->addImport(DateTimeInterface::class);
@@ -205,7 +211,7 @@ readonly class ClassTransformer
                     $imports->addImport(...$arrayType->imports);
                 }
 
-                if ($type === Types::OneOf) {
+                if ($type === Types::OneOf || $type === Types::AnyOf) {
                     $oneOfType = $this->transformOneOf(
                         $configuration,
                         $openApi,
@@ -213,7 +219,7 @@ readonly class ClassTransformer
                         $classModel,
                         $name,
                         $propertyName,
-                        $property->oneOf,
+                        $property->oneOf ?? $property->anyOf,
                     );
 
                     if ($oneOfType->containsType('null')) {
@@ -515,6 +521,11 @@ readonly class ClassTransformer
             $arrayType = Types::OneOf;
         }
 
+        if ($arrayType instanceof AnyOfReference) {
+            $itemsSchema = $arrayType->schema;
+            $arrayType = Types::AnyOf;
+        }
+
         if ($arrayType instanceof InlineSchemaReference) {
             $itemsSchema = $arrayType->schema;
             $arrayType = Types::Object;
@@ -545,7 +556,9 @@ readonly class ClassTransformer
             $arrayType = $classModel->namespace->resolveName($enumClassModel->className);
         }
 
-        if ($arrayType === Types::OneOf && is_array($itemsSchema->oneOf)) {
+        if (in_array($arrayType, [Types::OneOf, Types::AnyOf], true) && is_array(
+            $itemsSchema->oneOf ?? $itemsSchema->anyOf
+        )) {
             $oneOfArrayType = $this->transformOneOf(
                 $configuration,
                 $openApi,
@@ -553,7 +566,7 @@ readonly class ClassTransformer
                 $classModel,
                 $parentName,
                 $propertyName,
-                $itemsSchema->oneOf,
+                $itemsSchema->oneOf ?? $itemsSchema->anyOf,
             );
 
             if ($oneOfArrayType->containsType(DateTimeInterface::class)) {
@@ -689,7 +702,7 @@ readonly class ClassTransformer
             if ($oneOfElement instanceof Reference) {
                 $reference = $this->typeResolver->resolve($openApi, $oneOfElement);
 
-                if ($reference instanceof OneOfReference) {
+                if ($reference instanceof OneOfReference || $reference instanceof AnyOfReference) {
                     $resolvedTypes = array_merge(
                         $resolvedTypes,
                         $this->transformOneOf(
@@ -699,7 +712,7 @@ readonly class ClassTransformer
                             $classModel,
                             $parentName,
                             $propertyName,
-                            $reference->schema->oneOf,
+                            $reference->schema->oneOf ?? $reference->schema->anyOf,
                         )->types
                     );
                 }
@@ -761,7 +774,7 @@ readonly class ClassTransformer
                 $classModel,
                 $name,
                 'DictionaryValue',
-                $dictionarySchema->oneOf,
+                $dictionarySchema->oneOf ?? $dictionarySchema->anyOf,
             ),
             Types::Enum => $this->transformEnum($name, 'DictionaryValue', $dictionarySchema, $classModel->namespace),
             Types::Object => $this->transformInlineObject(

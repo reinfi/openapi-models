@@ -9,6 +9,7 @@ use Nette\PhpGenerator\Method;
 use Nette\PhpGenerator\PromotedParameter;
 use openapiphp\openapi\spec\Reference;
 use openapiphp\openapi\spec\Schema;
+use Reinfi\OpenApiModels\Model\AnyOfReference;
 use Reinfi\OpenApiModels\Model\InlineSchemaReference;
 use Reinfi\OpenApiModels\Model\OneOfReference;
 use Reinfi\OpenApiModels\Model\ScalarType;
@@ -20,7 +21,7 @@ readonly class PropertyResolver
         string $name,
         Schema|Reference $schema,
         bool $required,
-        ScalarType|ClassReference|InlineSchemaReference|OneOfReference|Types|string $type,
+        ScalarType|ClassReference|InlineSchemaReference|OneOfReference|AnyOfReference|Types|string $type,
     ): PromotedParameter {
         if (! Helpers::isIdentifier($name)) {
             $name = str_replace('-', '_', $name);

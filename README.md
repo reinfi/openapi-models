@@ -77,6 +77,8 @@ components:
 This library does not support `mixed` type from open-api specification. 
 Therefore, you always have to set a type in your specification.
 
+`oneOf` and `anyOf` definitions are flattened into a PHP union type, e.g. `Test1|Test2`.
+
 ## Enum
 
 Enums are converted to native PHP enums. If your property should be nullable you must set the

@@ -66,7 +66,7 @@ class AllOfPropertySchemaResolverTest extends TestCase
             'resolvedTypes' => [Types::OneOf],
             'referenceSchemas' => [],
             'expectedAllOfType' => null,
-            'expectedExceptionMessage' => '"test" is invalid, reason: oneOf is not allowed, because it can not be resolved to combinable types',
+            'expectedExceptionMessage' => '"test" is invalid, reason: oneOf/anyOf is not allowed, because it can not be resolved to combinable types',
         ];
 
         yield 'oneOf reference' => [
@@ -80,7 +80,7 @@ class AllOfPropertySchemaResolverTest extends TestCase
             'resolvedTypes' => [new OneOfReference(new Schema([]))],
             'referenceSchemas' => [],
             'expectedAllOfType' => null,
-            'expectedExceptionMessage' => '"test" is invalid, reason: oneOf is not allowed, because it can not be resolved to combinable types',
+            'expectedExceptionMessage' => '"test" is invalid, reason: oneOf/anyOf is not allowed, because it can not be resolved to combinable types',
         ];
 
         yield 'null type' => [
