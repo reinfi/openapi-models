@@ -179,7 +179,7 @@ class ArrayObjectResolverTest extends TestCase
         $namespace = new PhpNamespace('');
         $class = new ClassType();
         $constructor = new Method('__construct');
-        $imports = $this->createMock(Imports::class);
+        $imports = new Imports($namespace);
 
         $arrayType = new ArrayType('string', nullable: false, docType: 'docType');
 
@@ -199,7 +199,7 @@ class ArrayObjectResolverTest extends TestCase
         $namespace = new PhpNamespace('Api\Schema');
         $class = new ClassType();
         $constructor = new Method('__construct');
-        $imports = $this->createMock(Imports::class);
+        $imports = new Imports($namespace);
 
         $arrayType = new ArrayType($arrayType, nullable: false, docType: 'docType');
 
