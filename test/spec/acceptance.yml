@@ -532,6 +532,33 @@ components:
           - type: string
           - $ref: '#/components/schemas/Test1'
 
+    Test26Defaults:
+      type: object
+      required:
+        - id
+      properties:
+        id:
+          type: string
+        greeting:
+          type: string
+          default: hello world
+        limit:
+          type: integer
+          default: 10
+        ratio:
+          type: number
+          format: float
+          default: 0.5
+        active:
+          type: boolean
+          default: false
+        nullableTitle:
+          type: string
+          nullable: true
+          default: untitled
+        noDefault:
+          type: string
+
   requestBodies:
     RequestBody1:
       content:

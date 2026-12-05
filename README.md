@@ -109,6 +109,12 @@ the [Swagger documentation](https://swagger.io/docs/specification/v3_0/data-mode
 Setting `deprecated: true` on a schema, property or enum adds a `@deprecated` doc comment
 to the generated class, promoted property or enum.
 
+## Default
+
+A `default` value on an optional property is generated as the constructor default, e.g.
+`public string $greeting = 'hello world'`. Defaults are only supported for scalar
+types (`string`, `integer`, `number`, `boolean`); all other types keep the `null` default.
+
 ## Date or DateTime
 
 The following schema has date/date-time properties.

@@ -50,8 +50,14 @@ readonly class PropertyResolver
         }
 
         if (! $required) {
-            $property->setDefaultValue(null)
-                ->setNullable();
+            $default = $this->resolveDefault($type, $schema);
+
+            if ($default !== null) {
+                $property->setDefaultValue($default);
+            } else {
+                $property->setDefaultValue(null)
+                    ->setNullable();
+            }
         }
 
         if ($type === Types::Null) {
@@ -59,5 +65,29 @@ readonly class PropertyResolver
         }
 
         return $property;
+    }
+
+    /**
+     * A default value is only supported for scalar native types, because
+     * inline enums, classes, arrays and dates cannot be expressed as a
+     * literal default value.
+     */
+    private function resolveDefault(
+        ScalarType|ClassReference|InlineSchemaReference|OneOfReference|AnyOfReference|Types|string $type,
+        Schema|Reference $schema,
+    ): mixed {
+        if (! $schema instanceof Schema || ! is_string($type)) {
+            return null;
+        }
+
+        $isValidDefault = match ($type) {
+            'int' => is_int($schema->default),
+            'float' => is_int($schema->default) || is_float($schema->default),
+            'string' => is_string($schema->default),
+            'bool' => is_bool($schema->default),
+            default => false,
+        };
+
+        return $isValidDefault ? $schema->default : null;
     }
 }
