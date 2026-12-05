@@ -22,7 +22,7 @@ class Imports
     {
         foreach ($imports as $import) {
             if (in_array($import, $this->imports, true)) {
-                return;
+                continue;
             }
 
             $this->imports[] = $import;
