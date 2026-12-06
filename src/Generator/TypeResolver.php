@@ -71,10 +71,7 @@ readonly class TypeResolver
         }
 
         $type = match ($schema->type) {
-            'number' => match ($schema->format) {
-                'double', 'float' => 'float',
-                default => 'int'
-            },
+            'number' => 'float',
             'integer' => 'int',
             'boolean' => 'bool',
             'string' => match ($schema->format) {

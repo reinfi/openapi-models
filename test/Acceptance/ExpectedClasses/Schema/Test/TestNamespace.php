@@ -10,7 +10,7 @@ namespace Api\Schema\Test;
 readonly class TestNamespace
 {
     public function __construct(
-        public int $id,
+        public float $id,
     ) {
     }
 }

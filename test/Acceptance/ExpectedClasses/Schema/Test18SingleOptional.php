@@ -9,7 +9,7 @@ use JsonSerializable;
 readonly class Test18SingleOptional implements JsonSerializable
 {
     public function __construct(
-        public ?int $id = null,
+        public ?float $id = null,
     ) {
     }
 
