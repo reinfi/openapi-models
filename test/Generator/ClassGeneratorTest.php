@@ -44,9 +44,7 @@ class ClassGeneratorTest extends TestCase
         ]);
 
         $namespace = new PhpNamespace('Test');
-        $classModel = $this->getMockBuilder(ClassModel::class)
-            ->setConstructorArgs(['Test', $namespace, $namespace->addClass('Test'), $this->createMock(Imports::class)])
-            ->getMock();
+        $classModel = new ClassModel('Test', $namespace, $namespace->addClass('Test'), new Imports($namespace));
 
         $transformer = $this->createMock(ClassTransformer::class);
         $transformer->expects($this->exactly(2))
@@ -96,9 +94,7 @@ class ClassGeneratorTest extends TestCase
         ]);
 
         $namespace = new PhpNamespace('Test');
-        $classModel = $this->getMockBuilder(ClassModel::class)
-            ->setConstructorArgs(['Test', $namespace, $namespace->addClass('Test'), $this->createMock(Imports::class)])
-            ->getMock();
+        $classModel = new ClassModel('Test', $namespace, $namespace->addClass('Test'), new Imports($namespace));
 
         $transformer = $this->createMock(ClassTransformer::class);
         $transformer->expects($this->once())
@@ -148,9 +144,7 @@ class ClassGeneratorTest extends TestCase
         ]);
 
         $namespace = new PhpNamespace('Test');
-        $classModel = $this->getMockBuilder(ClassModel::class)
-            ->setConstructorArgs(['Test', $namespace, $namespace->addClass('Test'), $this->createMock(Imports::class)])
-            ->getMock();
+        $classModel = new ClassModel('Test', $namespace, $namespace->addClass('Test'), new Imports($namespace));
 
         $transformer = $this->createMock(ClassTransformer::class);
         $transformer->expects($this->once())
@@ -200,9 +194,7 @@ class ClassGeneratorTest extends TestCase
         ]);
 
         $namespace = new PhpNamespace('Test');
-        $classModel = $this->getMockBuilder(ClassModel::class)
-            ->setConstructorArgs(['Test', $namespace, $namespace->addClass('Test'), $this->createMock(Imports::class)])
-            ->getMock();
+        $classModel = new ClassModel('Test', $namespace, $namespace->addClass('Test'), new Imports($namespace));
 
         $transformer = $this->createMock(ClassTransformer::class);
         $transformer->expects($this->once())
@@ -259,9 +251,7 @@ class ClassGeneratorTest extends TestCase
         $transformer = $this->createMock(ClassTransformer::class);
 
         $namespace = new PhpNamespace('Test');
-        $classModel = $this->getMockBuilder(ClassModel::class)
-            ->setConstructorArgs(['Test', $namespace, $namespace->addClass('Test'), $this->createMock(Imports::class)])
-            ->getMock();
+        $classModel = new ClassModel('Test', $namespace, $namespace->addClass('Test'), new Imports($namespace));
 
         $transformer->expects($this->once())
             ->method('transform')
@@ -354,9 +344,7 @@ class ClassGeneratorTest extends TestCase
         ]);
 
         $namespace = new PhpNamespace('Test');
-        $classModel = $this->getMockBuilder(ClassModel::class)
-            ->setConstructorArgs(['Test', $namespace, $namespace->addClass('Test'), $this->createMock(Imports::class)])
-            ->getMock();
+        $classModel = new ClassModel('Test', $namespace, $namespace->addClass('Test'), new Imports($namespace));
 
         $transformer = $this->createMock(ClassTransformer::class);
         $transformer->expects($this->once())
