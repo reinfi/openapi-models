@@ -114,7 +114,7 @@ readonly class TypeResolver
 
     private function isValidEnum(Schema $schema): bool
     {
-        return in_array($schema->type, ['string', 'number'], true);
+        return in_array($schema->type, ['string', 'number', 'integer'], true);
     }
 
     /**

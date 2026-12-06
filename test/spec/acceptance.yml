@@ -631,6 +631,18 @@ components:
                 name:
                   type: string
 
+    Test32IntegerEnum:
+      type: object
+      required:
+        - state
+      properties:
+        state:
+          type: integer
+          enum:
+            - 1
+            - 2
+            - 3
+
   requestBodies:
     RequestBody1:
       content:
