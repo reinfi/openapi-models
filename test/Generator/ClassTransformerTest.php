@@ -1090,7 +1090,9 @@ class ClassTransformerTest extends TestCase
     public function testItThrowsExceptionIfItemsSchemaIsNull(): void
     {
         $this->expectException(UnresolvedArrayTypeException::class);
-        $this->expectExceptionMessage('Could not resolve array type, got type "missing type"');
+        $this->expectExceptionMessage(
+            'Could not resolve array type of property "Test.values", got type "missing type"'
+        );
 
         $openApi = new OpenApi([]);
         $namespace = new PhpNamespace('');
@@ -1145,7 +1147,7 @@ class ClassTransformerTest extends TestCase
     public function testItThrowsExceptionIfTypeIsNotString(): void
     {
         self::expectException(UnresolvedArrayTypeException::class);
-        self::expectExceptionMessage('Could not resolve array type, got type "anyOf"');
+        self::expectExceptionMessage('Could not resolve array type of property "Test.values", got type "anyOf"');
 
         $openApi = new OpenApi([]);
         $namespace = new PhpNamespace('');

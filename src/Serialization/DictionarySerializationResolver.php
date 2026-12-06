@@ -19,13 +19,13 @@ class DictionarySerializationResolver
         $dictionaryType = $parameter->parameter->getType();
 
         if (! is_string($dictionaryType)) {
-            throw new DictionarySerializeException();
+            throw new DictionarySerializeException($dictionaryProperty, 'the dictionary type is not a string');
         }
 
         $dictionaryClass = $namespace->getClasses()[$namespace->simplifyName($dictionaryType)] ?? null;
 
         if ($dictionaryClass === null) {
-            throw new DictionarySerializeException();
+            throw new DictionarySerializeException($dictionaryProperty, 'the dictionary class could not be found');
         }
 
         $dictionaryClassConstructor = $dictionaryClass->getMethod('__construct');
@@ -34,7 +34,7 @@ class DictionarySerializationResolver
             ->getType();
 
         if (! is_string($valueType)) {
-            throw new DictionarySerializeException();
+            throw new DictionarySerializeException($dictionaryProperty, 'the dictionary value type is not a string');
         }
 
         $inlineArrayReturnType = null;

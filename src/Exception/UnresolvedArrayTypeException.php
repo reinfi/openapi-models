@@ -8,10 +8,14 @@ use Exception;
 
 class UnresolvedArrayTypeException extends Exception
 {
-    public function __construct(string $type)
+    public function __construct(string $type, string $context = '')
     {
         parent::__construct(
-            sprintf('Could not resolve array type, got type "%s"', $type)
+            sprintf(
+                'Could not resolve array type%s, got type "%s"',
+                $context !== '' ? sprintf(' of property "%s"', $context) : '',
+                $type
+            )
         );
     }
 }

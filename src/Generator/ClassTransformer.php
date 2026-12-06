@@ -66,7 +66,15 @@ readonly class ClassTransformer
             $class->addComment('@deprecated');
         }
 
-        $schemaType = $this->typeResolver->resolve($openApi, $schema);
+        try {
+            $schemaType = $this->typeResolver->resolve($openApi, $schema);
+        } catch (InvalidArgumentException $exception) {
+            throw new InvalidArgumentException(
+                sprintf('Could not resolve type of schema "%s": %s', $name, $exception->getMessage()),
+                0,
+                $exception
+            );
+        }
 
         if ($schemaType instanceof ClassReference) {
             return $this->resolveReferenceForClass($name, $namespace, $class, $schemaType, $imports);
@@ -208,7 +216,20 @@ readonly class ClassTransformer
         Schema|Reference $property,
         bool $required,
     ): void {
-        $type = $this->typeResolver->resolve($openApi, $property);
+        try {
+            $type = $this->typeResolver->resolve($openApi, $property);
+        } catch (InvalidArgumentException $exception) {
+            throw new InvalidArgumentException(
+                sprintf(
+                    'Could not resolve type of property "%s" in class "%s": %s',
+                    $propertyName,
+                    $name,
+                    $exception->getMessage()
+                ),
+                0,
+                $exception
+            );
+        }
 
         if ($type === Types::AllOf) {
             $allOfType = $this->allOfPropertySchemaResolver->resolve($openApi, $property, $propertyName);
@@ -524,15 +545,16 @@ readonly class ClassTransformer
         bool $nullable,
         Schema $schema,
     ): ArrayType {
+        $context = sprintf('%s.%s', $parentName, $propertyName);
         $itemsSchema = $schema->items;
         if ($itemsSchema === null) {
-            throw new UnresolvedArrayTypeException('missing type');
+            throw new UnresolvedArrayTypeException('missing type', $context);
         }
 
         try {
             $arrayType = $this->typeResolver->resolve($openApi, $itemsSchema);
         } catch (InvalidArgumentException $exception) {
-            throw new UnresolvedArrayTypeException('unknown type');
+            throw new UnresolvedArrayTypeException('unknown type', $context);
         }
 
         $containsNullAsValue = $itemsSchema->nullable ?? false;
@@ -636,7 +658,7 @@ readonly class ClassTransformer
         }
 
         if ($arrayType instanceof Types) {
-            throw new UnresolvedArrayTypeException($arrayType->value);
+            throw new UnresolvedArrayTypeException($arrayType->value, sprintf('%s.%s', $parentName, $propertyName));
         }
 
         if ($arrayType instanceof ClassReference) {
