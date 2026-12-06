@@ -366,7 +366,7 @@ readonly class ClassTransformer
         string $propertyName,
         Schema $schema,
     ): ClassModel {
-        $className = $parentName . ucfirst($propertyName);
+        $className = $parentName . ucfirst(PropertyName::sanitize($propertyName));
 
         $classModel = $this->transform($configuration, $openApi, $openApiType, $className, $schema);
 
@@ -383,7 +383,7 @@ readonly class ClassTransformer
         Schema $schema,
         PhpNamespace $namespace
     ): ClassModel {
-        $enumName = $parentName . ucfirst($propertyName);
+        $enumName = $parentName . ucfirst(PropertyName::sanitize($propertyName));
 
         $enum = $namespace->addEnum($enumName);
 

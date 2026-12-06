@@ -559,6 +559,23 @@ components:
         noDefault:
           type: string
 
+    Test29WeirdPropertyNames:
+      type: object
+      required:
+        - foo-bar
+        - 2fa
+      properties:
+        foo-bar:
+          type: string
+        2fa:
+          type: string
+        with space:
+          type: string
+        foo_bar:
+          type: string
+        "content.type":
+          type: string
+
   requestBodies:
     RequestBody1:
       content:
