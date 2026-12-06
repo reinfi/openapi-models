@@ -13,6 +13,7 @@ use openapiphp\openapi\spec\OpenApi;
 use openapiphp\openapi\spec\Reference;
 use openapiphp\openapi\spec\Schema;
 use Reinfi\OpenApiModels\Configuration\Configuration;
+use Reinfi\OpenApiModels\Generator\ReferenceResolver;
 use Reinfi\OpenApiModels\Model\ParameterSerializationType;
 
 readonly class SerializableResolver
@@ -22,6 +23,7 @@ readonly class SerializableResolver
         private ArrayObjectSerialization $arrayObjectSerialization,
         private DateTimeSerializationResolver $dateTimeSerializationResolver,
         private DictionarySerializationResolver $dictionarySerializationResolver,
+        private ReferenceResolver $referenceResolver,
     ) {
     }
 
@@ -42,6 +44,19 @@ readonly class SerializableResolver
 
         $parameters = $this->parameterSerializationTypeResolver->resolve($class, $constructor);
 
+        // writeOnly properties are request-only and must not appear in serialized responses
+        $parameters = array_values(array_filter(
+            $parameters,
+            fn (ParameterSerializationType $parameterSerializationType): bool => ! $this->isWriteOnly(
+                $openApi,
+                $schema,
+                $parameterSerializationType->parameter->getName()
+            )
+        ));
+
+        $allParameters = $this->parameterSerializationTypeResolver->resolve($class, $constructor);
+        $hasWriteOnlyParameter = count($allParameters) > count($parameters);
+
         $notRequiredParameters = array_filter(
             $parameters,
             static fn (ParameterSerializationType $parameterSerializationType): bool => ! $parameterSerializationType->required
@@ -54,7 +69,7 @@ readonly class SerializableResolver
         $hasNotRequiredParameter = count($notRequiredParameters) > 0;
         $hasDateTimeParameter = count($dateTimeParameters) > 0;
         $isDictionary = ($schema->additionalProperties instanceof Reference || $schema->additionalProperties instanceof Schema);
-        if (! $hasDateTimeParameter && ! $hasNotRequiredParameter && ! $isDictionary) {
+        if (! $hasDateTimeParameter && ! $hasNotRequiredParameter && ! $isDictionary && ! $hasWriteOnlyParameter) {
             return;
         }
 
@@ -134,5 +149,17 @@ readonly class SerializableResolver
         }
 
         $method->addBody(');');
+    }
+
+    private function isWriteOnly(OpenApi $openApi, Schema $schema, string $name): bool
+    {
+        $property = $this->dateTimeSerializationResolver->findPropertySchema($openApi, $schema, $name);
+
+        if ($property instanceof Reference) {
+            $property = $this->referenceResolver->resolve($openApi, $property)
+                ->schema;
+        }
+
+        return $property instanceof Schema && $property->writeOnly === true;
     }
 }

@@ -90,7 +90,7 @@ class DateTimeSerializationResolver
         }
     }
 
-    private function findPropertySchema(OpenApi $openApi, Schema $schema, string $name): Schema|Reference|null
+    public function findPropertySchema(OpenApi $openApi, Schema $schema, string $name): Schema|Reference|null
     {
         $property = $schema->properties[$name] ?? null;
 
