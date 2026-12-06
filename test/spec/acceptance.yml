@@ -486,6 +486,24 @@ components:
       required:
         - user
 
+    Test25Deprecated:
+      type: object
+      deprecated: true
+      required:
+        - id
+      properties:
+        id:
+          type: string
+          deprecated: true
+        state:
+          type: string
+          nullable: true
+          enum:
+            - good
+            - bad
+            - null
+          deprecated: true
+
   requestBodies:
     RequestBody1:
       content:

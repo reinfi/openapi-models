@@ -60,6 +60,10 @@ readonly class ClassTransformer
             $class->addComment($schema->description);
         }
 
+        if ($schema instanceof Schema && $schema->deprecated === true) {
+            $class->addComment('@deprecated');
+        }
+
         $schemaType = $this->typeResolver->resolve($openApi, $schema);
 
         if ($schemaType instanceof ClassReference) {
@@ -351,6 +355,10 @@ readonly class ClassTransformer
         $enumName = $parentName . ucfirst($propertyName);
 
         $enum = $namespace->addEnum($enumName);
+
+        if ($schema->deprecated === true) {
+            $enum->addComment('@deprecated');
+        }
         $enum->setType(match ($schema->type) {
             'number' => 'int',
             default => 'string'
