@@ -525,6 +525,13 @@ components:
             - null
           deprecated: true
 
+    Test27AnyOfDictionary:
+      type: object
+      additionalProperties:
+        anyOf:
+          - type: string
+          - $ref: '#/components/schemas/Test1'
+
   requestBodies:
     RequestBody1:
       content:

@@ -746,7 +746,7 @@ readonly class ClassTransformer
         $dictionaryType = $this->typeResolver->resolve($openApi, $dictionarySchema);
 
         $resolvedDictionaryType = match ($dictionaryType) {
-            Types::Null, Types::AnyOf =>
+            Types::Null =>
             throw new UnsupportedTypeForDictionaryException($dictionaryType->value),
             Types::Array =>
             $this->resolveArrayType(
@@ -767,7 +767,7 @@ readonly class ClassTransformer
                 $dictionarySchema,
             ) ?: throw new UnsupportedTypeForDictionaryException($dictionaryType->value, 'Could not transform object'),
             Types::Date, Types::DateTime => DateTimeInterface::class,
-            Types::OneOf => $this->transformOneOf(
+            Types::OneOf, Types::AnyOf => $this->transformOneOf(
                 $configuration,
                 $openApi,
                 $openApiType,

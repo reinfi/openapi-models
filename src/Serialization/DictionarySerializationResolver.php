@@ -45,13 +45,20 @@ class DictionarySerializationResolver
             }
         }
 
+        // scalar type aliases (string, int, ...) must stay unqualified in return types,
+        // only class names may be simplified
+        $fnValueType = join('|', array_map(
+            static fn (string $typePart): string => str_contains($typePart, '\\') ? $namespace->simplifyName(
+                $typePart
+            ) : $typePart,
+            explode('|', $valueType),
+        ));
+
         return array_filter([
             '...array_map(',
             $inlineArrayReturnType,
             $this->intend(
-                sprintf('fn (int|string $index): %s => $this->%s[$index]->value,', $namespace->simplifyName(
-                    $valueType
-                ), $dictionaryProperty)
+                sprintf('fn (int|string $index): %s => $this->%s[$index]->value,', $fnValueType, $dictionaryProperty)
             ),
             $this->intend('array_flip('),
             $this->intend('array_map(', 2),
