@@ -8,8 +8,14 @@ use Exception;
 
 class DictionarySerializeException extends Exception
 {
-    public function __construct()
+    public function __construct(string $property = '', string $reason = '')
     {
-        parent::__construct('Could not build serialize for dictionary property');
+        parent::__construct(
+            sprintf(
+                'Could not build serialize for dictionary property%s%s',
+                $property !== '' ? sprintf(' "%s"', $property) : '',
+                $reason !== '' ? sprintf(': %s', $reason) : ''
+            )
+        );
     }
 }
