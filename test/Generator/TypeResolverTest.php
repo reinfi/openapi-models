@@ -118,6 +118,12 @@ class TypeResolverTest extends TestCase
             ],
             [
                 'schema' => new Schema([
+                    'type' => ['string', 'null'],
+                ]),
+                'expectedType' => 'string',
+            ],
+            [
+                'schema' => new Schema([
                     'type' => 'string',
                     'enum' => ['foo', 'bar'],
                 ]),
@@ -314,6 +320,52 @@ class TypeResolverTest extends TestCase
 
         self::assertInstanceOf(AnyOfReference::class, $resolvedType);
         self::assertEquals($schemaWithName->schema, $resolvedType->schema);
+    }
+
+    public function testItNormalizesTypeArrayToNullableType(): void
+    {
+        $resolver = new TypeResolver(
+            $this->createMock(ReferenceResolver::class),
+            $this->createMock(NamespaceResolver::class)
+        );
+
+        $schema = new Schema([
+            'type' => ['string', 'null'],
+        ]);
+
+        self::assertSame('string', $resolver->resolve(new OpenApi([]), $schema));
+        self::assertTrue($schema->nullable);
+    }
+
+    public function testItInfersEnumBackingTypeFromValues(): void
+    {
+        $resolver = new TypeResolver(
+            $this->createMock(ReferenceResolver::class),
+            $this->createMock(NamespaceResolver::class)
+        );
+
+        $schema = new Schema([
+            'enum' => ['good', 'bad'],
+        ]);
+
+        self::assertSame(Types::Enum, $resolver->resolve(new OpenApi([]), $schema));
+        self::assertSame('string', $schema->type);
+    }
+
+    public function testItNormalizesConstToSingleValueEnum(): void
+    {
+        $resolver = new TypeResolver(
+            $this->createMock(ReferenceResolver::class),
+            $this->createMock(NamespaceResolver::class)
+        );
+
+        $schema = new Schema([
+            'type' => 'string',
+            'const' => 'fixed',
+        ]);
+
+        self::assertSame(Types::Enum, $resolver->resolve(new OpenApi([]), $schema));
+        self::assertSame(['fixed'], $schema->enum);
     }
 
     public function testItThrowsExceptionIfUnknownType(): void

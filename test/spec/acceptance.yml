@@ -576,6 +576,23 @@ components:
         "content.type":
           type: string
 
+    Test30OpenApi31:
+      type: object
+      required:
+        - id
+      properties:
+        id:
+          type: string
+        status:
+          type: [string, 'null']
+        level:
+          enum:
+            - low
+            - high
+        protocol:
+          type: string
+          const: 'https'
+
   requestBodies:
     RequestBody1:
       content:

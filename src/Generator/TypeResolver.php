@@ -63,6 +63,8 @@ readonly class TypeResolver
             );
         }
 
+        $this->normalizeOpenApi31Schema($schema);
+
         if (is_array($schema->allOf) && count($schema->allOf) > 0) {
             return Types::AllOf;
         }
@@ -113,5 +115,70 @@ readonly class TypeResolver
     private function isValidEnum(Schema $schema): bool
     {
         return in_array($schema->type, ['string', 'number'], true);
+    }
+
+    /**
+     * OpenAPI 3.1 expresses constructs differently than 3.0:
+     *  - nullability as type array, e.g. type: [string, 'null']
+     *  - enums without the type keyword (backing type is inferred)
+     *  - const as single-value enum
+     *
+     * Those are normalized to their 3.0 equivalents here, so the rest of the
+     * generator can keep working with the well-known 3.0 schema shape.
+     */
+    private function normalizeOpenApi31Schema(Schema $schema): void
+    {
+        if (is_array($schema->type)) {
+            $types = array_values(array_diff($schema->type, ['null']));
+
+            if (count($types) > 1) {
+                throw new InvalidArgumentException(sprintf(
+                    'Type arrays are only supported with a single type beside "null", got "%s"',
+                    join(',', $schema->type)
+                ));
+            }
+
+            $wasNullable = count($types) < count($schema->type);
+            $singleType = $types[0] ?? null;
+
+            // openapiphp declares type as string but passes arrays through unchecked, null is a valid 3.1 value
+            // @phpstan-ignore-next-line
+            $schema->type = $singleType;
+            $schema->nullable = ($schema->nullable ?? false) || $wasNullable;
+
+            if ($wasNullable && is_array($schema->enum) && ! in_array(null, $schema->enum, true)) {
+                $schema->enum[] = null;
+            }
+        }
+
+        // @phpstan-ignore-next-line
+        $const = $schema->const ?? null;
+
+        if (is_string($const) || is_int($const)) {
+            if ($schema->type === null) {
+                $schema->type = is_int($const) ? 'number' : 'string';
+            }
+
+            if (! is_array($schema->enum)) {
+                $schema->enum = [$const];
+            }
+        }
+
+        if ($schema->type === null && is_array($schema->enum) && count($schema->enum) > 0) {
+            $values = array_filter($schema->enum, static fn (mixed $value): bool => $value !== null);
+
+            if (count($values) > 0) {
+                if (count(array_filter($values, is_int(...))) === count($values)) {
+                    $schema->type = 'number';
+                } elseif (count(array_filter($values, is_string(...))) === count($values)) {
+                    $schema->type = 'string';
+                } else {
+                    throw new InvalidArgumentException(sprintf(
+                        'Enum values must be all of the same type, got "%s"',
+                        join(',', array_map(static fn (mixed $value): string => get_debug_type($value), $schema->enum))
+                    ));
+                }
+            }
+        }
     }
 }

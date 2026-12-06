@@ -157,3 +157,12 @@ The default format for a `date` is `Y-m-d`, for a `date-time`-type is `Y-m-d\TH:
 ```
 
 This is just for convenience if you do not want to deal with time zones or just need different formats. 
+
+## OpenAPI 3.1
+
+The following 3.1 constructs are normalized to their 3.0 equivalents during generation:
+
+- `type: [string, 'null']` is generated as nullable type; multiple types beside `'null'`
+  are not supported
+- `enum` without the `type` keyword infers the backing type from its values
+- `const` is generated as single-value enum
