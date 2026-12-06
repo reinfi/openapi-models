@@ -41,7 +41,7 @@ class DictionarySerializationResolver
 
         if ($valueType === 'array' && $valueParameter->getComment() !== null) {
             if (preg_match('/^@var array<(?<type>.*)>/', $valueParameter->getComment(), $matches) === 1) {
-                $inlineArrayReturnType = $this->intend(sprintf('/** @return array<%s> */', $matches['type']));
+                $inlineArrayReturnType = Indentation::indent(sprintf('/** @return array<%s> */', $matches['type']));
             }
         }
 
@@ -57,27 +57,22 @@ class DictionarySerializationResolver
         return array_filter([
             '...array_map(',
             $inlineArrayReturnType,
-            $this->intend(
+            Indentation::indent(
                 sprintf('fn (int|string $index): %s => $this->%s[$index]->value,', $fnValueType, $dictionaryProperty)
             ),
-            $this->intend('array_flip('),
-            $this->intend('array_map(', 2),
-            $this->intend(
+            Indentation::indent('array_flip('),
+            Indentation::indent('array_map(', 2),
+            Indentation::indent(
                 sprintf(
                     'static fn (%s $dictionary): string => $dictionary->key,',
                     $namespace->simplifyName($dictionaryType)
                 ),
                 3
             ),
-            $this->intend(sprintf('$this->%s', $dictionaryProperty), 3),
-            $this->intend(')', 2),
-            $this->intend(')'),
+            Indentation::indent(sprintf('$this->%s', $dictionaryProperty), 3),
+            Indentation::indent(')', 2),
+            Indentation::indent(')'),
             ')',
         ], static fn (?string $code): bool => $code !== null);
-    }
-
-    private function intend(string $code, int $intends = 1): string
-    {
-        return sprintf('%s%s', join('', array_fill(0, $intends, '    ')), $code);
     }
 }

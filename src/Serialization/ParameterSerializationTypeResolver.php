@@ -28,24 +28,7 @@ class ParameterSerializationTypeResolver
         );
     }
 
-    private function resolveType(Method $constructor, Parameter $parameter, bool $hasProperty): SerializableType
-    {
-        if ($this->isDateTime($parameter)) {
-            return SerializableType::DateTime;
-        }
-
-        if ($parameter instanceof PromotedParameter) {
-            return SerializableType::None;
-        }
-
-        if ($constructor->isVariadic() && $hasProperty) {
-            return SerializableType::Dictionary;
-        }
-
-        return SerializableType::None;
-    }
-
-    private function isDateTime(Parameter $parameter): bool
+    public static function isDateTime(Parameter $parameter): bool
     {
         $type = $parameter->getType(true);
 
@@ -64,5 +47,22 @@ class ParameterSerializationTypeResolver
         }
 
         return false;
+    }
+
+    private function resolveType(Method $constructor, Parameter $parameter, bool $hasProperty): SerializableType
+    {
+        if (self::isDateTime($parameter)) {
+            return SerializableType::DateTime;
+        }
+
+        if ($parameter instanceof PromotedParameter) {
+            return SerializableType::None;
+        }
+
+        if ($constructor->isVariadic() && $hasProperty) {
+            return SerializableType::Dictionary;
+        }
+
+        return SerializableType::None;
     }
 }

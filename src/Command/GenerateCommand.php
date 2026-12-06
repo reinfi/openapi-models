@@ -105,22 +105,17 @@ class GenerateCommand extends Command
     private function outputModels(SymfonyStyle $io, array $classModels): void
     {
         /** @var array<string, PhpNamespace> $namespaces */
-        $namespaces = array_reduce(
-            $classModels,
-            function (
-                /** @param array<string, PhpNamespace> $io */
-                array $namespaces,
-                ClassModel $classModel
-            ): array {
-                /** @var PhpNamespace $namespace */
-                $namespace = $namespaces[$classModel->namespace->getName()] ?? $namespaces[$classModel->namespace->getName()] = $classModel->namespace;
+        $namespaces = [];
 
-                $namespace->add($classModel->class);
+        foreach ($classModels as $classModel) {
+            $namespaceName = $classModel->namespace->getName();
 
-                return $namespaces;
-            },
-            []
-        );
+            if (! isset($namespaces[$namespaceName])) {
+                $namespaces[$namespaceName] = $classModel->namespace;
+            }
+
+            $namespaces[$namespaceName]->add($classModel->class);
+        }
 
         foreach ($namespaces as $namespace) {
             $this->outputNamespace($io, $namespace);

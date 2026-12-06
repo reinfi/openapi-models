@@ -8,6 +8,7 @@ use DateTimeInterface;
 use InvalidArgumentException;
 use Nette\PhpGenerator\ClassType;
 use Nette\PhpGenerator\Helpers;
+use Nette\PhpGenerator\Method;
 use Nette\PhpGenerator\PhpNamespace;
 use NumberFormatter;
 use openapiphp\openapi\spec\OpenApi;
@@ -121,125 +122,20 @@ readonly class ClassTransformer
                     ));
                 }
 
-                $type = $this->typeResolver->resolve($openApi, $property);
-
-                if ($type === Types::AllOf) {
-                    $allOfType = $this->allOfPropertySchemaResolver->resolve($openApi, $property, $propertyName);
-                    $type = $allOfType->type;
-                    $property = $allOfType->schema;
-                }
-
-                $parameter = $this->propertyResolver->resolve(
+                $this->resolveProperty(
+                    $configuration,
+                    $openApi,
+                    $openApiType,
+                    $schema,
+                    $name,
+                    $classModel,
                     $constructor,
+                    $namespace,
+                    $imports,
                     $propertyName,
                     $property,
                     in_array($propertyName, $requiredProperties, true),
-                    $type
                 );
-
-                if ($type instanceof ClassReference) {
-                    $imports->addImport($type->name);
-                }
-
-                if ($type instanceof OneOfReference) {
-                    $property = $type->schema;
-                    $type = Types::OneOf;
-                }
-
-                if ($type instanceof AnyOfReference) {
-                    $property = $type->schema;
-                    $type = Types::AnyOf;
-                }
-
-                if ($type === Types::Date || $type === Types::DateTime) {
-                    if ($configuration->dateTimeAsObject) {
-                        $imports->addImport(DateTimeInterface::class);
-                        $parameter->setType(DateTimeInterface::class);
-                    } else {
-                        $parameter->setType('string');
-                    }
-                }
-
-                if ($type === Types::Object) {
-                    $property = $this->applyNamespaceToSchema($schema, $property);
-
-                    $inlineObject = $this->transformInlineObject(
-                        $configuration,
-                        $openApi,
-                        $openApiType,
-                        $name,
-                        $propertyName,
-                        $property,
-                    );
-
-                    $classModel->addInlineModel($inlineObject);
-                    $classModel->imports->addImport($inlineObject->namespace->resolveName($inlineObject->className));
-
-                    $parameter->setType($namespace->resolveName($inlineObject->className));
-                }
-
-                if ($type === Types::Enum) {
-                    $enumClassModel = $this->transformEnum($name, $propertyName, $property, $namespace);
-                    $classModel->addInlineModel($enumClassModel);
-                    $classModel->imports->addImport($namespace->resolveName($enumClassModel->className));
-
-                    $parameter->setType($namespace->resolveName($enumClassModel->className));
-                }
-
-                if ($type === Types::Array) {
-                    $arrayType = $this->resolveArrayType(
-                        $configuration,
-                        $openApi,
-                        $openApiType,
-                        $classModel,
-                        $name,
-                        $propertyName,
-                        $parameter->isNullable(),
-                        $property,
-                    );
-
-                    $parameter->setType('array')
-                        ->addComment(
-                            sprintf(
-                                '@var %s%s $%s',
-                                $arrayType->docType,
-                                $parameter->isNullable() ? '|null' : '',
-                                $parameter->getName()
-                            )
-                        );
-
-                    $imports->addImport(...$arrayType->imports);
-                }
-
-                if ($type === Types::OneOf || $type === Types::AnyOf) {
-                    $oneOfType = $this->transformOneOf(
-                        $configuration,
-                        $openApi,
-                        $openApiType,
-                        $classModel,
-                        $name,
-                        $propertyName,
-                        $property->oneOf ?? $property->anyOf,
-                    );
-
-                    if ($oneOfType->containsType('null')) {
-                        $parameter->setNullable();
-                        $oneOfType = $oneOfType->removeType('null');
-                    }
-
-                    $parameter->setType($oneOfType->nativeType());
-
-                    if ($oneOfType->requiresPhpDoc()) {
-                        $parameter->addComment(
-                            sprintf(
-                                '@var %s%s $%s',
-                                $oneOfType->phpDocType(),
-                                $parameter->isNullable() ? '|null' : '',
-                                $parameter->getName()
-                            )
-                        );
-                    }
-                }
             }
         }
 
@@ -296,6 +192,135 @@ readonly class ClassTransformer
         $this->serializableResolver->resolve($configuration, $openApi, $schema, $namespace, $class, $constructor);
 
         return $classModel;
+    }
+
+    private function resolveProperty(
+        Configuration $configuration,
+        OpenApi $openApi,
+        OpenApiType $openApiType,
+        Schema $schema,
+        string $name,
+        ClassModel $classModel,
+        Method $constructor,
+        PhpNamespace $namespace,
+        Imports $imports,
+        string $propertyName,
+        Schema|Reference $property,
+        bool $required,
+    ): void {
+        $type = $this->typeResolver->resolve($openApi, $property);
+
+        if ($type === Types::AllOf) {
+            $allOfType = $this->allOfPropertySchemaResolver->resolve($openApi, $property, $propertyName);
+            $type = $allOfType->type;
+            $property = $allOfType->schema;
+        }
+
+        $parameter = $this->propertyResolver->resolve($constructor, $propertyName, $property, $required, $type);
+
+        if ($type instanceof ClassReference) {
+            $imports->addImport($type->name);
+        }
+
+        if ($type instanceof OneOfReference) {
+            $property = $type->schema;
+            $type = Types::OneOf;
+        }
+
+        if ($type instanceof AnyOfReference) {
+            $property = $type->schema;
+            $type = Types::AnyOf;
+        }
+
+        if ($type === Types::Date || $type === Types::DateTime) {
+            if ($configuration->dateTimeAsObject) {
+                $imports->addImport(DateTimeInterface::class);
+                $parameter->setType(DateTimeInterface::class);
+            } else {
+                $parameter->setType('string');
+            }
+        }
+
+        if ($type === Types::Object) {
+            $property = $this->applyNamespaceToSchema($schema, $property);
+
+            $inlineObject = $this->transformInlineObject(
+                $configuration,
+                $openApi,
+                $openApiType,
+                $name,
+                $propertyName,
+                $property,
+            );
+
+            $classModel->addInlineModel($inlineObject);
+            $classModel->imports->addImport($inlineObject->namespace->resolveName($inlineObject->className));
+
+            $parameter->setType($namespace->resolveName($inlineObject->className));
+        }
+
+        if ($type === Types::Enum) {
+            $enumClassModel = $this->transformEnum($name, $propertyName, $property, $namespace);
+            $classModel->addInlineModel($enumClassModel);
+            $classModel->imports->addImport($namespace->resolveName($enumClassModel->className));
+
+            $parameter->setType($namespace->resolveName($enumClassModel->className));
+        }
+
+        if ($type === Types::Array) {
+            $arrayType = $this->resolveArrayType(
+                $configuration,
+                $openApi,
+                $openApiType,
+                $classModel,
+                $name,
+                $propertyName,
+                $parameter->isNullable(),
+                $property,
+            );
+
+            $parameter->setType('array')
+                ->addComment(
+                    sprintf(
+                        '@var %s%s $%s',
+                        $arrayType->docType,
+                        $parameter->isNullable() ? '|null' : '',
+                        $parameter->getName()
+                    )
+                );
+
+            $imports->addImport(...$arrayType->imports);
+        }
+
+        if ($type === Types::OneOf || $type === Types::AnyOf) {
+            $oneOfType = $this->transformOneOf(
+                $configuration,
+                $openApi,
+                $openApiType,
+                $classModel,
+                $name,
+                $propertyName,
+                $property->oneOf ?? $property->anyOf,
+            );
+
+            if ($oneOfType->containsType('null')) {
+                $parameter->setNullable();
+                $oneOfType = $oneOfType->removeType('null');
+            }
+
+            $parameter->setType($oneOfType->nativeType());
+
+            if ($oneOfType->requiresPhpDoc()) {
+                $parameter->addComment(
+                    sprintf(
+                        '@var %s%s $%s',
+                        $oneOfType->phpDocType(),
+                        $parameter->isNullable() ? '|null' : '',
+                        $parameter->getName()
+                    )
+                );
+            }
+        }
     }
 
     private function resolveReferenceForClass(
