@@ -535,6 +535,137 @@ readonly class ClassTransformer
         return new ClassModel($enumName, $namespace, $enum, new Imports($namespace));
     }
 
+    /**
+     * @param array<array-key, array<string, mixed>|Schema|Reference> $prefixItems raw schema definitions of the OpenAPI 3.1 prefixItems keyword
+     */
+    private function resolvePrefixItemsType(
+        Configuration $configuration,
+        OpenApi $openApi,
+        OpenApiType $openApiType,
+        ClassModel $classModel,
+        string $parentName,
+        string $propertyName,
+        bool $nullable,
+        array $prefixItems
+    ): ArrayType {
+        $members = [];
+
+        foreach (array_values($prefixItems) as $index => $prefixItem) {
+            if (! is_array($prefixItem) && ! $prefixItem instanceof Schema && ! $prefixItem instanceof Reference) {
+                throw new UnresolvedArrayTypeException(
+                    sprintf('prefixItems entry at index %d must be a schema', $index),
+                    sprintf('%s.%s', $parentName, $propertyName)
+                );
+            }
+
+            if (is_array($prefixItem) && isset($prefixItem['$ref'])) {
+                $itemSchema = new Reference($prefixItem);
+            } elseif ($prefixItem instanceof Schema || $prefixItem instanceof Reference) {
+                $itemSchema = $prefixItem;
+            } else {
+                $itemSchema = new Schema($prefixItem);
+            }
+
+            try {
+                $type = $this->typeResolver->resolve($openApi, $itemSchema);
+            } catch (InvalidArgumentException $exception) {
+                throw new UnresolvedArrayTypeException(
+                    sprintf('unknown type at index %d: %s', $index, $exception->getMessage()),
+                    sprintf('%s.%s', $parentName, $propertyName)
+                );
+            }
+
+            if ($type === Types::Null) {
+                $members[] = 'null';
+                continue;
+            }
+
+            if ($type instanceof OneOfReference || $type instanceof AnyOfReference) {
+                throw new UnsupportedTypeForArrayException(
+                    sprintf('oneOf/anyOf in prefixItems at index %d', $index)
+                );
+            }
+
+            if ($type instanceof ScalarType) {
+                $members[] = $type->name;
+                continue;
+            }
+
+            if (is_string($type)) {
+                $members[] = $type;
+                continue;
+            }
+
+            if ($type instanceof ClassReference) {
+                $classModel->imports->addImport($type->name);
+                $members[] = $classModel->namespace->simplifyType($type->name);
+                continue;
+            }
+
+            if ($type === Types::Object) {
+                $inlineObject = $this->transformInlineObject(
+                    $configuration,
+                    $openApi,
+                    $openApiType,
+                    $parentName,
+                    $propertyName . ($index + 1),
+                    $itemSchema
+                );
+                $classModel->addInlineModel($inlineObject);
+                $classModel->imports->addImport($inlineObject->namespace->resolveName($inlineObject->className));
+                $members[] = $classModel->namespace->simplifyType(
+                    $inlineObject->namespace->resolveName($inlineObject->className)
+                );
+                continue;
+            }
+
+            if ($type === Types::Enum) {
+                $enumClassModel = $this->transformEnum(
+                    $parentName,
+                    $propertyName . ($index + 1),
+                    $itemSchema,
+                    $classModel->namespace
+                );
+                $classModel->addInlineModel($enumClassModel);
+                $classModel->imports->addImport($classModel->namespace->resolveName($enumClassModel->className));
+                $members[] = $classModel->namespace->simplifyType(
+                    $classModel->namespace->resolveName($enumClassModel->className)
+                );
+                continue;
+            }
+
+            if ($type === Types::Date || $type === Types::DateTime) {
+                if (! $configuration->dateTimeAsObject) {
+                    $members[] = 'string';
+                    continue;
+                }
+
+                $classModel->imports->addImport(DateTimeInterface::class);
+                $members[] = $classModel->namespace->simplifyType(DateTimeInterface::class);
+                continue;
+            }
+
+            throw new UnresolvedArrayTypeException(
+                sprintf(
+                    'unsupported prefixItems type "%s" at index %d',
+                    $type instanceof Types ? $type->value : 'scalar',
+                    $index
+                ),
+                sprintf('%s.%s', $parentName, $propertyName)
+            );
+        }
+
+        return new ArrayType(
+            'array',
+            $nullable,
+            sprintf('array{%s}', join(', ', array_map(
+                static fn (int $index, string $member): string => sprintf('%d: %s', $index, $member),
+                array_keys($members),
+                $members
+            )))
+        );
+    }
+
     private function resolveArrayType(
         Configuration $configuration,
         OpenApi $openApi,
@@ -548,6 +679,23 @@ readonly class ClassTransformer
         $context = sprintf('%s.%s', $parentName, $propertyName);
         $itemsSchema = $schema->items;
         if ($itemsSchema === null) {
+            // @phpstan-ignore-next-line openapiphp does not declare the 3.1 prefixItems keyword
+            $prefixItems = $schema->prefixItems ?? null;
+
+            if (is_array($prefixItems) && count($prefixItems) > 0) {
+                /** @var array<array-key, array<string, mixed>|Schema|Reference> $prefixItems openapiphp passes the raw 3.1 keyword through */
+                return $this->resolvePrefixItemsType(
+                    $configuration,
+                    $openApi,
+                    $openApiType,
+                    $classModel,
+                    $parentName,
+                    $propertyName,
+                    $nullable,
+                    $prefixItems
+                );
+            }
+
             throw new UnresolvedArrayTypeException('missing type', $context);
         }
 

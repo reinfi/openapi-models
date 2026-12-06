@@ -172,3 +172,10 @@ The following 3.1 constructs are normalized to their 3.0 equivalents during gene
   are not supported
 - `enum` without the `type` keyword infers the backing type from its values
 - `const` is generated as single-value enum
+
+## PrefixItems
+
+`prefixItems` (OpenAPI 3.1 tuple syntax) on an array property generates an
+`array{...}` phpDoc shape instead of a homogeneous array. Inline objects and
+enums inside `prefixItems` become generated classes, references are resolved.
+Nested arrays and oneOf/anyOf members are not supported.
