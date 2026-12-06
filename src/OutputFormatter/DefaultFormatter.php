@@ -4,7 +4,7 @@ declare(strict_types=1);
 
 namespace Reinfi\OpenApiModels\OutputFormatter;
 
-use PackageVersions\Versions;
+use Composer\InstalledVersions;
 use Reinfi\OpenApiModels\Validate\ValidationFile;
 use Reinfi\OpenApiModels\Validate\ValidationFileResult;
 use Reinfi\OpenApiModels\Validate\ValidationResult;
@@ -15,7 +15,11 @@ class DefaultFormatter implements OutputFormatterInterface
 {
     public function formatOutput(ValidationResult $result, SymfonyStyle $output): int
     {
-        $output->info(sprintf('OpenApi-Models - Version %s', Versions::getVersion(Versions::rootPackageName())));
+        $output->info(
+            sprintf('OpenApi-Models - Version %s', InstalledVersions::getPrettyVersion(
+                'reinfi/openapi-models'
+            ) ?? 'dev')
+        );
 
         if ($result->isValid()) {
             $output->success('Validation successful');

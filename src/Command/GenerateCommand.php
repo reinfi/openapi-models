@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace Reinfi\OpenApiModels\Command;
 
+use Composer\InstalledVersions;
 use MichaelPetri\TypedInput\TypedInput;
 use Mthole\OpenApiMerge\FileHandling\File;
 use Nette\PhpGenerator\ClassType;
@@ -11,7 +12,6 @@ use Nette\PhpGenerator\EnumType;
 use Nette\PhpGenerator\InterfaceType;
 use Nette\PhpGenerator\PhpNamespace;
 use Nette\PhpGenerator\TraitType;
-use PackageVersions\Versions;
 use Reinfi\OpenApiModels\Configuration\Configuration;
 use Reinfi\OpenApiModels\Configuration\ConfigurationBuilder;
 use Reinfi\OpenApiModels\Generator\ClassGenerator;
@@ -54,7 +54,11 @@ class GenerateCommand extends Command
 
         $io = new SymfonyStyle($input, $output);
 
-        $io->info(sprintf('OpenApi-Models - Version %s', Versions::getVersion(Versions::rootPackageName())));
+        $io->info(
+            sprintf('OpenApi-Models - Version %s', InstalledVersions::getPrettyVersion(
+                'reinfi/openapi-models'
+            ) ?? 'dev')
+        );
 
         $configuration = $this->configurationBuilder->buildFromFile(
             $typedInput->getOption('config')
