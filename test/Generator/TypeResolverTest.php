@@ -19,6 +19,7 @@ use Reinfi\OpenApiModels\Generator\OpenApiType;
 use Reinfi\OpenApiModels\Generator\ReferenceResolver;
 use Reinfi\OpenApiModels\Generator\TypeResolver;
 use Reinfi\OpenApiModels\Generator\Types;
+use Reinfi\OpenApiModels\Model\AnyOfReference;
 use Reinfi\OpenApiModels\Model\OneOfReference;
 use Reinfi\OpenApiModels\Model\ScalarType;
 use Reinfi\OpenApiModels\Model\SchemaWithName;
@@ -106,6 +107,14 @@ class TypeResolverTest extends TestCase
                     ]],
                 ]),
                 'expectedType' => Types::OneOf,
+            ],
+            [
+                'schema' => new Schema([
+                    'anyOf' => [[
+                        '$ref' => '#/component/schemas/TestSchema',
+                    ]],
+                ]),
+                'expectedType' => Types::AnyOf,
             ],
             [
                 'schema' => new Schema([
@@ -268,6 +277,42 @@ class TypeResolverTest extends TestCase
         $resolvedType = $resolver->resolve($openApi, $reference);
 
         self::assertInstanceOf(OneOfReference::class, $resolvedType);
+        self::assertEquals($schemaWithName->schema, $resolvedType->schema);
+    }
+
+    public function testItResolvesReferenceToAnyOfSchema(): void
+    {
+        $openApi = new OpenApi([]);
+        $reference = new Reference([
+            '$ref' => '#/components/schemas/TestOrNoTest',
+        ]);
+
+        $schemaWithName = new SchemaWithName(OpenApiType::Schemas, 'TestOrNoTest', new Schema([
+            'anyOf' => [
+                [
+                    '$ref' => '#/components/schemas/Test',
+                ],
+                [
+                    '$ref' => '#/components/schemas/NotTest',
+                ],
+            ],
+        ]));
+
+        $referenceResolver = $this->createMock(ReferenceResolver::class);
+        $referenceResolver->expects($this->once())
+            ->method('resolve')
+            ->with($openApi, $reference)
+            ->willReturn($schemaWithName);
+
+        $namespaceResolver = $this->createMock(NamespaceResolver::class);
+        $namespaceResolver->expects($this->never())
+            ->method('resolveNamespace');
+
+        $resolver = new TypeResolver($referenceResolver, $namespaceResolver);
+
+        $resolvedType = $resolver->resolve($openApi, $reference);
+
+        self::assertInstanceOf(AnyOfReference::class, $resolvedType);
         self::assertEquals($schemaWithName->schema, $resolvedType->schema);
     }
 

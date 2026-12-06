@@ -9,6 +9,7 @@ use InvalidArgumentException;
 use openapiphp\openapi\spec\OpenApi;
 use openapiphp\openapi\spec\Reference;
 use openapiphp\openapi\spec\Schema;
+use Reinfi\OpenApiModels\Model\AnyOfReference;
 use Reinfi\OpenApiModels\Model\InlineSchemaReference;
 use Reinfi\OpenApiModels\Model\OneOfReference;
 use Reinfi\OpenApiModels\Model\ScalarType;
@@ -23,13 +24,13 @@ readonly class TypeResolver
 
     /**
      * @phpstan-assert Schema $schema when return type is string|Types|null
-     * @return ($schema is Reference ? ClassReference|InlineSchemaReference|OneOfReference|ScalarType : ($throwException is true ? string|Types : string|Types|null))
+     * @return ($schema is Reference ? ClassReference|InlineSchemaReference|OneOfReference|AnyOfReference|ScalarType : ($throwException is true ? string|Types : string|Types|null))
      */
     public function resolve(
         OpenApi $openApi,
         Schema|Reference $schema,
         bool $throwException = true
-    ): ScalarType|ClassReference|InlineSchemaReference|OneOfReference|string|Types|null {
+    ): ScalarType|ClassReference|InlineSchemaReference|OneOfReference|AnyOfReference|string|Types|null {
         if ($schema instanceof Reference) {
             $schemaWithName = $this->referenceResolver->resolve($openApi, $schema);
 
@@ -41,6 +42,10 @@ readonly class TypeResolver
 
             if ($referenceType === Types::OneOf) {
                 return new OneOfReference($schemaWithName->schema);
+            }
+
+            if ($referenceType === Types::AnyOf) {
+                return new AnyOfReference($schemaWithName->schema);
             }
 
             if (is_string($referenceType)) {
@@ -64,6 +69,10 @@ readonly class TypeResolver
 
         if (is_array($schema->oneOf) && count($schema->oneOf) > 0) {
             return Types::OneOf;
+        }
+
+        if (is_array($schema->anyOf) && count($schema->anyOf) > 0) {
+            return Types::AnyOf;
         }
 
         if (is_array($schema->enum) && $this->isValidEnum($schema)) {

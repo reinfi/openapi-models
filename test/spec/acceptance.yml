@@ -486,6 +486,27 @@ components:
       required:
         - user
 
+    Test24AnyOf:
+      type: object
+      required:
+        - anyOfReference
+      properties:
+        anyOfReference:
+          $ref: '#/components/schemas/Test7OrTest8'
+        anyOfInline:
+          anyOf:
+            - type: object
+              required:
+                - id
+              properties:
+                id:
+                  type: string
+            - $ref: '#/components/schemas/Test1'
+        anyOfString:
+          anyOf:
+            - type: string
+            - $ref: '#/components/schemas/Test1'
+
     Test25Deprecated:
       type: object
       deprecated: true
@@ -503,6 +524,13 @@ components:
             - bad
             - null
           deprecated: true
+
+    Test27AnyOfDictionary:
+      type: object
+      additionalProperties:
+        anyOf:
+          - type: string
+          - $ref: '#/components/schemas/Test1'
 
   requestBodies:
     RequestBody1:
