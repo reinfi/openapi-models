@@ -90,50 +90,45 @@ readonly class SerializableResolver
 
         if (! $hasNotRequiredParameter) {
             $method->addBody('return [');
-            array_map(fn (string $code) => $method->addBody($this->intend($code)), $parameterSerializeCodeParts);
+            array_map(fn (string $code) => $method->addBody(Indentation::indent($code)), $parameterSerializeCodeParts);
             $method->addBody('];');
             return;
         }
 
         $method->addBody('return array_filter(');
-        $method->addBody($this->intend('['));
+        $method->addBody(Indentation::indent('['));
 
-        array_map(fn (string $code) => $method->addBody($this->intend($code, 2)), $parameterSerializeCodeParts);
+        array_map(fn (string $code) => $method->addBody(Indentation::indent($code, 2)), $parameterSerializeCodeParts);
 
         $notRequiredParameterNames = array_map(
             static fn (ParameterSerializationType $serializationType): string => $serializationType->parameter->getName(),
             $notRequiredParameters
         );
 
-        $method->addBody($this->intend('],'));
+        $method->addBody(Indentation::indent('],'));
 
         if (count($notRequiredParameterNames) === count($parameters)) {
-            $method->addBody($this->intend('static fn (mixed $value): bool => $value !== null'));
+            $method->addBody(Indentation::indent('static fn (mixed $value): bool => $value !== null'));
         } elseif (count($notRequiredParameterNames) === 1) {
-            $method->addBody($this->intend(
+            $method->addBody(Indentation::indent(
                 sprintf(
                     'static fn (mixed $value, string $key): bool => !($key === \'%1$s\' && $value === null),',
                     reset($notRequiredParameterNames)
                 )
             ));
-            $method->addBody($this->intend('ARRAY_FILTER_USE_BOTH'));
+            $method->addBody(Indentation::indent('ARRAY_FILTER_USE_BOTH'));
         } else {
-            $method->addBody($this->intend('static fn (mixed $value, string $key): bool => !(in_array($key, ['));
+            $method->addBody(Indentation::indent('static fn (mixed $value, string $key): bool => !(in_array($key, ['));
 
             array_map(
-                fn (string $name) => $method->addBody($this->intend(sprintf('\'%1$s\',', $name), 2)),
+                fn (string $name) => $method->addBody(Indentation::indent(sprintf('\'%1$s\',', $name), 2)),
                 $notRequiredParameterNames
             );
 
-            $method->addBody($this->intend('], true) && $value === null),'));
-            $method->addBody($this->intend('ARRAY_FILTER_USE_BOTH'));
+            $method->addBody(Indentation::indent('], true) && $value === null),'));
+            $method->addBody(Indentation::indent('ARRAY_FILTER_USE_BOTH'));
         }
 
         $method->addBody(');');
-    }
-
-    private function intend(string $code, int $intends = 1): string
-    {
-        return sprintf('%s%s', join('', array_fill(0, $intends, '    ')), $code);
     }
 }

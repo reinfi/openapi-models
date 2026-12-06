@@ -39,30 +39,8 @@ class ArrayObjectSerialization
             $class,
             $constructor,
             $schema,
-            $this->isDateTimeArrayObject($constructor),
+            ParameterSerializationTypeResolver::isDateTime($constructor->getParameter('items')),
         );
-    }
-
-    private function isDateTimeArrayObject(Method $constructor): bool
-    {
-        $parameter = $constructor->getParameter('items');
-        $type = $parameter->getType(true);
-
-        if ($type === null) {
-            return false;
-        }
-
-        if ($type->allows(DateTimeInterface::class)) {
-            return true;
-        }
-
-        if ($type->getSingleName() === 'array' && $parameter->getComment() !== null) {
-            if (str_contains($parameter->getComment(), DateTimeInterface::class)) {
-                return true;
-            }
-        }
-
-        return false;
     }
 
     private function addArrayObject(
