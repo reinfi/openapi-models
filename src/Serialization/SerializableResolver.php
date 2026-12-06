@@ -13,7 +13,6 @@ use openapiphp\openapi\spec\OpenApi;
 use openapiphp\openapi\spec\Reference;
 use openapiphp\openapi\spec\Schema;
 use Reinfi\OpenApiModels\Configuration\Configuration;
-use Reinfi\OpenApiModels\Generator\ReferenceResolver;
 use Reinfi\OpenApiModels\Model\ParameterSerializationType;
 
 readonly class SerializableResolver
@@ -23,7 +22,7 @@ readonly class SerializableResolver
         private ArrayObjectSerialization $arrayObjectSerialization,
         private DateTimeSerializationResolver $dateTimeSerializationResolver,
         private DictionarySerializationResolver $dictionarySerializationResolver,
-        private ReferenceResolver $referenceResolver,
+        private PropertySchemaResolver $propertySchemaResolver,
     ) {
     }
 
@@ -153,12 +152,7 @@ readonly class SerializableResolver
 
     private function isWriteOnly(OpenApi $openApi, Schema $schema, string $name): bool
     {
-        $property = $this->dateTimeSerializationResolver->findPropertySchema($openApi, $schema, $name);
-
-        if ($property instanceof Reference) {
-            $property = $this->referenceResolver->resolve($openApi, $property)
-                ->schema;
-        }
+        $property = $this->propertySchemaResolver->resolve($openApi, $schema, $name);
 
         return $property instanceof Schema && $property->writeOnly === true;
     }

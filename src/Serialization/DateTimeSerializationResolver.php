@@ -6,11 +6,9 @@ namespace Reinfi\OpenApiModels\Serialization;
 
 use DateTimeInterface;
 use openapiphp\openapi\spec\OpenApi;
-use openapiphp\openapi\spec\Reference;
 use openapiphp\openapi\spec\Schema;
 use Reinfi\OpenApiModels\Configuration\Configuration;
 use Reinfi\OpenApiModels\Exception\PropertyNotFoundException;
-use Reinfi\OpenApiModels\Generator\ReferenceResolver;
 use Reinfi\OpenApiModels\Generator\TypeResolver;
 use Reinfi\OpenApiModels\Generator\Types;
 use Reinfi\OpenApiModels\Model\ParameterSerializationType;
@@ -18,9 +16,9 @@ use Reinfi\OpenApiModels\Model\ParameterSerializationType;
 class DateTimeSerializationResolver
 {
     public function __construct(
-        private readonly ReferenceResolver $referenceResolver,
         private readonly TypeResolver $typeResolver,
         private readonly DateTimeFormatResolver $dateTimeFormatResolver,
+        private readonly PropertySchemaResolver $propertySchemaResolver,
     ) {
     }
 
@@ -32,15 +30,10 @@ class DateTimeSerializationResolver
     ): string {
         $parameter = $dateTimeParameter->parameter;
         $originalName = $dateTimeParameter->originalPropertyName();
-        $property = $this->findPropertySchema($openApi, $schema, $originalName);
+        $property = $this->propertySchemaResolver->resolve($openApi, $schema, $originalName);
 
         if ($property === null) {
             throw new PropertyNotFoundException($originalName);
-        }
-
-        if ($property instanceof Reference) {
-            $property = $this->referenceResolver->resolve($openApi, $property)
-                ->schema;
         }
 
         $type = $this->typeResolver->resolve($openApi, $property);
@@ -88,33 +81,5 @@ class DateTimeSerializationResolver
                     $dateTimeFormat
                 );
         }
-    }
-
-    public function findPropertySchema(OpenApi $openApi, Schema $schema, string $name): Schema|Reference|null
-    {
-        $property = $schema->properties[$name] ?? null;
-
-        if ($property !== null) {
-            return $property;
-        }
-
-        if (is_array($schema->allOf) && count($schema->allOf) > 0) {
-            foreach ($schema->allOf as $allOfSchemaOrReference) {
-                if ($allOfSchemaOrReference instanceof Reference) {
-                    $allOfSchemaOrReference = $this->referenceResolver->resolve(
-                        $openApi,
-                        $allOfSchemaOrReference
-                    )->schema;
-                }
-
-                $property = $this->findPropertySchema($openApi, $allOfSchemaOrReference, $name);
-
-                if ($property !== null) {
-                    return $property;
-                }
-            }
-        }
-
-        return null;
     }
 }
