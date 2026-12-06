@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace Reinfi\OpenApiModels\Generator;
 
+use InvalidArgumentException;
 use Nette\PhpGenerator\Helpers;
 use Nette\PhpGenerator\Method;
 use Nette\PhpGenerator\PromotedParameter;
@@ -23,11 +24,26 @@ readonly class PropertyResolver
         bool $required,
         ScalarType|ClassReference|InlineSchemaReference|OneOfReference|AnyOfReference|Types|string $type,
     ): PromotedParameter {
+        $originalName = $name;
+
         if (! Helpers::isIdentifier($name)) {
-            $name = str_replace('-', '_', $name);
+            $name = PropertyName::sanitize($name);
+        }
+
+        if ($constructor->hasParameter($name)) {
+            throw new InvalidArgumentException(sprintf(
+                'Property name "%s" would result in a duplicate property name "%s", adjust your specification',
+                $originalName,
+                $name
+            ));
         }
 
         $property = $constructor->addPromotedParameter($name);
+
+        if ($name !== $originalName) {
+            // the original name is the serialized key and the lookup key into the specification
+            $property->addComment(sprintf('@originalName %s', $originalName));
+        }
 
         if (is_string($type)) {
             $property->setType($type);

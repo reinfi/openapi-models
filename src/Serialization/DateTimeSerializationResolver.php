@@ -31,10 +31,11 @@ class DateTimeSerializationResolver
         ParameterSerializationType $dateTimeParameter,
     ): string {
         $parameter = $dateTimeParameter->parameter;
-        $property = $this->findPropertySchema($openApi, $schema, $parameter->getName());
+        $originalName = $dateTimeParameter->originalPropertyName();
+        $property = $this->findPropertySchema($openApi, $schema, $originalName);
 
         if ($property === null) {
-            throw new PropertyNotFoundException($parameter->getName());
+            throw new PropertyNotFoundException($originalName);
         }
 
         if ($property instanceof Reference) {
@@ -49,7 +50,7 @@ class DateTimeSerializationResolver
             $openApi,
             $property,
             $type,
-            $parameter->getName()
+            $originalName
         );
 
         switch ($type) {
@@ -62,23 +63,26 @@ class DateTimeSerializationResolver
                 );
                 if ($parameter->isNullable()) {
                     return sprintf(
-                        '\'%1$s\' => $this->%1$s === null ? $this->%1$s : %2$s,',
+                        '\'%1$s\' => $this->%2$s === null ? $this->%2$s : %3$s,',
+                        $originalName,
                         $parameter->getName(),
                         $arrayMapFunction
                     );
                 }
-                return sprintf('\'%1$s\' => %2$s,', $parameter->getName(), $arrayMapFunction);
+                return sprintf('\'%1$s\' => %2$s,', $originalName, $arrayMapFunction);
 
             case Types::OneOf:
                 return sprintf(
-                    '\'%1$s\' => $this->%1$s instanceOf %2$s ? $this->%1$s->format(\'%3$s\') : $this->%1$s,',
+                    '\'%1$s\' => $this->%2$s instanceOf %3$s ? $this->%2$s->format(\'%4$s\') : $this->%2$s,',
+                    $originalName,
                     $parameter->getName(),
                     DateTimeInterface::class,
                     $dateTimeFormat
                 );
             default:
                 return sprintf(
-                    '\'%1$s\' => $this->%1$s%2$s->format(\'%3$s\'),',
+                    '\'%1$s\' => $this->%2$s%3$s->format(\'%4$s\'),',
+                    $originalName,
                     $parameter->getName(),
                     $parameter->isNullable() ? '?' : '',
                     $dateTimeFormat

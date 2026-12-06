@@ -163,13 +163,14 @@ class PropertyResolverTest extends TestCase
 
         $parameter = $resolver->resolve($constructor, $originalName, $schema, true, 'string');
 
-        self::assertSame('my_prop', $parameter->getName(), 'Kebab-case name should be converted to underscore');
+        self::assertSame('MyProp', $parameter->getName(), 'Kebab-case name should be converted to a valid identifier');
         self::assertSame('string', $parameter->getType());
         self::assertFalse($parameter->isNullable());
+        self::assertStringContainsString('@originalName my-prop', (string) $parameter->getComment());
 
         // Ensure the constructor now contains a promoted parameter with the converted name
         $parameters = $constructor->getParameters();
-        self::assertArrayHasKey('my_prop', $parameters);
+        self::assertArrayHasKey('MyProp', $parameters);
         self::assertArrayNotHasKey('my-prop', $parameters);
     }
 }

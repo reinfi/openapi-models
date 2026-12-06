@@ -115,6 +115,12 @@ A `default` value on an optional property is generated as the constructor defaul
 `public string $greeting = 'hello world'`. Defaults are only supported for scalar
 types (`string`, `integer`, `number`, `boolean`); all other types keep the `null` default.
 
+## Property names
+
+Property names that are not valid PHP identifiers are sanitized (e.g. `foo-bar` becomes
+`FooBar`). The original name is kept as `@originalName` comment on the property and is
+used as serialized key, so the API contract on the wire stays intact.
+
 ## Date or DateTime
 
 The following schema has date/date-time properties.

@@ -78,7 +78,11 @@ readonly class SerializableResolver
             }
 
             $parameterSerializeCodeParts[] = match ($parameter->type) {
-                SerializableType::None => sprintf('\'%1$s\' => $this->%1$s,', $parameter->parameter->getName()),
+                SerializableType::None => sprintf(
+                    '\'%1$s\' => $this->%2$s,',
+                    $parameter->originalPropertyName(),
+                    $parameter->parameter->getName()
+                ),
                 SerializableType::DateTime => $this->dateTimeSerializationResolver->resolve(
                     $configuration,
                     $openApi,
@@ -101,7 +105,7 @@ readonly class SerializableResolver
         array_map(fn (string $code) => $method->addBody(Indentation::indent($code, 2)), $parameterSerializeCodeParts);
 
         $notRequiredParameterNames = array_map(
-            static fn (ParameterSerializationType $serializationType): string => $serializationType->parameter->getName(),
+            static fn (ParameterSerializationType $serializationType): string => $serializationType->originalPropertyName(),
             $notRequiredParameters
         );
 
