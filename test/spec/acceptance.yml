@@ -608,6 +608,29 @@ components:
           type: string
           writeOnly: true
 
+    Test31PrefixItems:
+      type: object
+      required:
+        - id
+      properties:
+        id:
+          type: string
+        tuple:
+          type: array
+          prefixItems:
+            - type: string
+            - $ref: '#/components/schemas/Test1'
+            - type: string
+              enum:
+                - low
+                - high
+            - type: object
+              required:
+                - name
+              properties:
+                name:
+                  type: string
+
   requestBodies:
     RequestBody1:
       content:
