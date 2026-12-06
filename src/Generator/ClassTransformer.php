@@ -412,7 +412,7 @@ readonly class ClassTransformer
             $enum->addComment('@deprecated');
         }
         $enum->setType(match ($schema->type) {
-            'number' => 'int',
+            'number', 'integer' => 'int',
             default => 'string'
         });
 

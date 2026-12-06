@@ -136,6 +136,13 @@ class TypeResolverTest extends TestCase
                 ]),
                 'expectedType' => Types::Enum,
             ],
+            [
+                'schema' => new Schema([
+                    'type' => 'integer',
+                    'enum' => [1, 2],
+                ]),
+                'expectedType' => Types::Enum,
+            ],
         ];
     }
 
