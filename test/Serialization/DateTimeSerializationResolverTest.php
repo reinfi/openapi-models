@@ -29,12 +29,12 @@ class DateTimeSerializationResolverTest extends TestCase
             \Reinfi\OpenApiModels\Generator\NamespaceResolver::class
         ));
         $this->resolver = new DateTimeSerializationResolver(
-            $referenceResolver,
             $typeResolver,
             new DateTimeFormatResolver(
                 $typeResolver,
                 new \Reinfi\OpenApiModels\Generator\AllOfPropertySchemaResolver($typeResolver, $referenceResolver)
-            )
+            ),
+            new \Reinfi\OpenApiModels\Serialization\PropertySchemaResolver($referenceResolver)
         );
     }
 

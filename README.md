@@ -156,7 +156,13 @@ The default format for a `date` is `Y-m-d`, for a `date-time`-type is `Y-m-d\TH:
 'dateTimeFormat' => 'Y-m-d H:i:s',
 ```
 
-This is just for convenience if you do not want to deal with time zones or just need different formats. 
+This is just for convenience if you do not want to deal with time zones or just need different formats.
+
+## ReadOnly / WriteOnly
+
+`writeOnly: true` properties are excluded from `jsonSerialize()` and the class implements
+`JsonSerializable` to keep native `json_encode` from leaking them. `readOnly: true` has no
+effect on generated code.
 
 ## OpenAPI 3.1
 

@@ -256,14 +256,15 @@ class SerializableResolverTest extends TestCase
                 )
             ),
             new \Reinfi\OpenApiModels\Serialization\DateTimeSerializationResolver(
-                $referenceResolver,
                 $typeResolver,
                 new \Reinfi\OpenApiModels\Serialization\DateTimeFormatResolver(
                     $typeResolver,
                     $allOfPropertySchemaResolver
-                )
+                ),
+                new \Reinfi\OpenApiModels\Serialization\PropertySchemaResolver($referenceResolver)
             ),
             new \Reinfi\OpenApiModels\Serialization\DictionarySerializationResolver(),
+            new \Reinfi\OpenApiModels\Serialization\PropertySchemaResolver($referenceResolver),
         );
     }
 

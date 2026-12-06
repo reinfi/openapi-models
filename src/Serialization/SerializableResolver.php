@@ -22,6 +22,7 @@ readonly class SerializableResolver
         private ArrayObjectSerialization $arrayObjectSerialization,
         private DateTimeSerializationResolver $dateTimeSerializationResolver,
         private DictionarySerializationResolver $dictionarySerializationResolver,
+        private PropertySchemaResolver $propertySchemaResolver,
     ) {
     }
 
@@ -42,6 +43,19 @@ readonly class SerializableResolver
 
         $parameters = $this->parameterSerializationTypeResolver->resolve($class, $constructor);
 
+        // writeOnly properties are request-only and must not appear in serialized responses
+        $parameters = array_values(array_filter(
+            $parameters,
+            fn (ParameterSerializationType $parameterSerializationType): bool => ! $this->isWriteOnly(
+                $openApi,
+                $schema,
+                $parameterSerializationType->parameter->getName()
+            )
+        ));
+
+        $allParameters = $this->parameterSerializationTypeResolver->resolve($class, $constructor);
+        $hasWriteOnlyParameter = count($allParameters) > count($parameters);
+
         $notRequiredParameters = array_filter(
             $parameters,
             static fn (ParameterSerializationType $parameterSerializationType): bool => ! $parameterSerializationType->required
@@ -54,7 +68,7 @@ readonly class SerializableResolver
         $hasNotRequiredParameter = count($notRequiredParameters) > 0;
         $hasDateTimeParameter = count($dateTimeParameters) > 0;
         $isDictionary = ($schema->additionalProperties instanceof Reference || $schema->additionalProperties instanceof Schema);
-        if (! $hasDateTimeParameter && ! $hasNotRequiredParameter && ! $isDictionary) {
+        if (! $hasDateTimeParameter && ! $hasNotRequiredParameter && ! $isDictionary && ! $hasWriteOnlyParameter) {
             return;
         }
 
@@ -134,5 +148,12 @@ readonly class SerializableResolver
         }
 
         $method->addBody(');');
+    }
+
+    private function isWriteOnly(OpenApi $openApi, Schema $schema, string $name): bool
+    {
+        $property = $this->propertySchemaResolver->resolve($openApi, $schema, $name);
+
+        return $property instanceof Schema && $property->writeOnly === true;
     }
 }

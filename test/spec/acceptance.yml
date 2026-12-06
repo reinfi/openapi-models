@@ -593,6 +593,21 @@ components:
           type: string
           const: 'https'
 
+    Test28WriteOnly:
+      type: object
+      required:
+        - id
+        - token
+      properties:
+        id:
+          type: string
+        token:
+          type: string
+          writeOnly: true
+        name:
+          type: string
+          writeOnly: true
+
   requestBodies:
     RequestBody1:
       content:
