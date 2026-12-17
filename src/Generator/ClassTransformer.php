@@ -51,8 +51,9 @@ readonly class ClassTransformer
         OpenApiType $openApiType,
         string $name,
         Schema|Reference $schema,
+        ?PhpNamespace $namespace = null,
     ): ?ClassModel {
-        $namespace = $this->resolveNamespace($openApi, $openApiType, $schema);
+        $namespace = $namespace ?? $this->resolveNamespace($openApi, $openApiType, $schema);
         $class = $namespace->addClass($name)
             ->setReadOnly();
         $imports = new Imports($namespace);
@@ -263,8 +264,6 @@ readonly class ClassTransformer
         }
 
         if ($type === Types::Object) {
-            $property = $this->applyNamespaceToSchema($schema, $property);
-
             $inlineObject = $this->transformInlineObject(
                 $configuration,
                 $openApi,
@@ -272,6 +271,7 @@ readonly class ClassTransformer
                 $name,
                 $propertyName,
                 $property,
+                $namespace,
             );
 
             $classModel->addInlineModel($inlineObject);
@@ -386,10 +386,11 @@ readonly class ClassTransformer
         string $parentName,
         string $propertyName,
         Schema $schema,
+        ?PhpNamespace $namespace = null,
     ): ClassModel {
         $className = $parentName . ucfirst(PropertyName::sanitize($propertyName));
 
-        $classModel = $this->transform($configuration, $openApi, $openApiType, $className, $schema);
+        $classModel = $this->transform($configuration, $openApi, $openApiType, $className, $schema, $namespace);
 
         if ($classModel === null) {
             throw new InvalidInlineObjectException($parentName, $propertyName);
@@ -609,7 +610,8 @@ readonly class ClassTransformer
                     $openApiType,
                     $parentName,
                     $propertyName . ($index + 1),
-                    $itemSchema
+                    $itemSchema,
+                    $classModel->namespace,
                 );
                 $classModel->addInlineModel($inlineObject);
                 $classModel->imports->addImport($inlineObject->namespace->resolveName($inlineObject->className));
@@ -727,8 +729,6 @@ readonly class ClassTransformer
         }
 
         if ($arrayType === Types::Object) {
-            $itemsSchema = $this->applyNamespaceToSchema($schema, $itemsSchema);
-
             $inlineObject = $this->transformInlineObject(
                 $configuration,
                 $openApi,
@@ -736,6 +736,7 @@ readonly class ClassTransformer
                 $parentName,
                 $propertyName,
                 $itemsSchema,
+                $classModel->namespace,
             );
 
             $classModel->addInlineModel($inlineObject);
@@ -852,6 +853,7 @@ readonly class ClassTransformer
                         $parentName,
                         $propertyName . ++$countInlineObjects,
                         $oneOfElement,
+                        $classModel->namespace,
                     );
 
                     $classModel->addInlineModel($inlineObject);
@@ -960,6 +962,7 @@ readonly class ClassTransformer
                 $openApiType,
                 sprintf('%sDictionaryValue', $name),
                 $dictionarySchema,
+                $classModel->namespace,
             ) ?: throw new UnsupportedTypeForDictionaryException($dictionaryType->value, 'Could not transform object'),
             Types::Date, Types::DateTime => DateTimeInterface::class,
             Types::OneOf, Types::AnyOf => $this->transformOneOf(
@@ -979,6 +982,7 @@ readonly class ClassTransformer
                 $name,
                 'DictionaryValue',
                 $dictionarySchema,
+                $classModel->namespace,
             ),
             default => $dictionaryType,
         };
@@ -1009,18 +1013,5 @@ readonly class ClassTransformer
         }
 
         return $this->namespaceResolver->resolveNamespace($openApiType, $schema);
-    }
-
-    private function applyNamespaceToSchema(Schema $baseSchema, Schema $schema): Schema
-    {
-        // @phpstan-ignore-next-line
-        $xPhpNamespace = $baseSchema->{'x-php-namespace'} ?? null;
-
-        if (is_string($xPhpNamespace)) {
-            // @phpstan-ignore-next-line
-            $schema->{'x-php-namespace'} = $xPhpNamespace;
-        }
-
-        return $schema;
     }
 }
