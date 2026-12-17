@@ -53,7 +53,7 @@ readonly class ClassTransformer
         Schema|Reference $schema,
         ?PhpNamespace $namespace = null,
     ): ?ClassModel {
-        $namespace = $namespace ?? $this->resolveNamespace($openApi, $openApiType, $schema);
+        $namespace = $this->resolveNamespace($openApi, $openApiType, $schema, $namespace);
         $class = $namespace->addClass($name)
             ->setReadOnly();
         $imports = new Imports($namespace);
@@ -1004,14 +1004,15 @@ readonly class ClassTransformer
     private function resolveNamespace(
         OpenApi $openApi,
         OpenApiType $openApiType,
-        Schema|Reference $schema
+        Schema|Reference $schema,
+        ?PhpNamespace $fallback = null
     ): PhpNamespace {
         if ($schema instanceof Reference) {
             $reference = $this->referenceResolver->resolve($openApi, $schema);
 
-            return $this->resolveNamespace($openApi, $openApiType, $reference->schema);
+            return $this->resolveNamespace($openApi, $openApiType, $reference->schema, $fallback);
         }
 
-        return $this->namespaceResolver->resolveNamespace($openApiType, $schema);
+        return $this->namespaceResolver->resolveNamespace($openApiType, $schema, $fallback);
     }
 }

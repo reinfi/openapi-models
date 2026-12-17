@@ -714,9 +714,9 @@ class ClassTransformerTest extends TestCase
         $dictionaryResolver = $this->createMock(DictionaryResolver::class);
         $namespaceResolver = $this->createMock(NamespaceResolver::class);
 
-        $namespaceResolver->expects($this->once())
+        $namespaceResolver->expects($this->exactly(2))
             ->method('resolveNamespace')
-            ->willReturn($namespace);
+            ->willReturn($namespace, $namespace);
 
         $transformer = new ClassTransformer(
             $propertyResolver,
@@ -1536,9 +1536,9 @@ class ClassTransformerTest extends TestCase
             ->method('resolve')
             ->willReturn($arrayParameter, $objectParameter);
 
-        $namespaceResolver->expects($this->once())
+        $namespaceResolver->expects($this->exactly(2))
             ->method('resolveNamespace')
-            ->willReturn($namespace);
+            ->willReturn($namespace, $namespace);
 
         $transformer = new ClassTransformer(
             $propertyResolver,
@@ -2069,9 +2069,9 @@ class ClassTransformerTest extends TestCase
             ->method('resolve')
             ->willReturn($referenceParameter, $idParameter);
 
-        $namespaceResolver->expects($this->once())
+        $namespaceResolver->expects($this->exactly(2))
             ->method('resolveNamespace')
-            ->willReturn($namespace);
+            ->willReturn($namespace, $namespace);
 
         $transformer = new ClassTransformer(
             $propertyResolver,

@@ -661,6 +661,16 @@ components:
             properties:
               id:
                 type: string
+        arrayWithOwnNamespace:
+          type: array
+          items:
+            x-php-namespace: Own
+            type: object
+            required:
+              - id
+            properties:
+              id:
+                type: string
         dictionary:
           type: object
           additionalProperties:
