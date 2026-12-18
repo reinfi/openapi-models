@@ -16,17 +16,22 @@ class NamespaceResolver
      */
     private array $openApiTypeToNamespace = [];
 
-    public function resolveNamespace(OpenApiType $openApiType, Schema $schema): PhpNamespace
-    {
+    public function resolveNamespace(
+        OpenApiType $openApiType,
+        Schema $schema,
+        ?PhpNamespace $fallback = null
+    ): PhpNamespace {
         // @phpstan-ignore-next-line
         $xPhpNamespace = $schema->{'x-php-namespace'} ?? null;
-        $openApiNamespace = $this->resolveOpenApiTypeNamespace($openApiType);
 
         if (! is_string($xPhpNamespace)) {
-            return clone $openApiNamespace;
+            return clone ($fallback ?? $this->resolveOpenApiTypeNamespace($openApiType));
         }
 
-        return new PhpNamespace($openApiNamespace->getName() . '\\' . $xPhpNamespace);
+        return new PhpNamespace(
+            $this->resolveOpenApiTypeNamespace($openApiType)
+                ->getName() . '\\' . $xPhpNamespace
+        );
     }
 
     public function initialize(Configuration $configuration): void

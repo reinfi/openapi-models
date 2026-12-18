@@ -107,6 +107,28 @@ class NamespaceResolverTest extends TestCase
         self::assertEquals('Api\Schema\Custom', $namespace->getName());
     }
 
+    public function testItUsesFallbackNamespaceUnlessSchemaDefinesXPhpNamespace(): void
+    {
+        $configuration = new Configuration([], '', 'Api');
+        $resolver = new NamespaceResolver();
+        $resolver->initialize($configuration);
+        $fallback = new PhpNamespace('Api\Schema\Parent');
+
+        $schemaWithoutXPhpNamespace = new Schema([
+            'type' => 'object',
+        ]);
+        $namespace = $resolver->resolveNamespace(OpenApiType::Schemas, $schemaWithoutXPhpNamespace, $fallback);
+        self::assertEquals('Api\Schema\Parent', $namespace->getName());
+        self::assertNotSame($fallback, $namespace);
+
+        $schemaWithXPhpNamespace = new Schema([
+            'type' => 'object',
+            'x-php-namespace' => 'Custom',
+        ]);
+        $namespace = $resolver->resolveNamespace(OpenApiType::Schemas, $schemaWithXPhpNamespace, $fallback);
+        self::assertEquals('Api\Schema\Custom', $namespace->getName());
+    }
+
     public function testItThrowsExceptionIfNamespaceNotKnown(): void
     {
         $this->expectException(NotRegisteredNamespaceException::class);

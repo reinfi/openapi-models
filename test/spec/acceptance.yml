@@ -643,6 +643,60 @@ components:
             - 2
             - 3
 
+    Test33InlineObjectNamespace:
+      x-php-namespace: Test
+      type: object
+      required:
+        - array
+        - dictionary
+        - oneOf
+        - anyOf
+      properties:
+        array:
+          type: array
+          items:
+            type: object
+            required:
+              - id
+            properties:
+              id:
+                type: string
+        arrayWithOwnNamespace:
+          type: array
+          items:
+            x-php-namespace: Own
+            type: object
+            required:
+              - id
+            properties:
+              id:
+                type: string
+        dictionary:
+          type: object
+          additionalProperties:
+            type: object
+            required:
+              - id
+            properties:
+              id:
+                type: string
+        oneOf:
+          oneOf:
+            - type: object
+              required:
+                - id
+              properties:
+                id:
+                  type: string
+        anyOf:
+          anyOf:
+            - type: object
+              required:
+                - id
+              properties:
+                id:
+                  type: string
+
   requestBodies:
     RequestBody1:
       content:
