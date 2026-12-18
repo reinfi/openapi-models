@@ -4,13 +4,13 @@ declare(strict_types=1);
 
 namespace Reinfi\OpenApiModels\Command;
 
-use MichaelPetri\TypedInput\TypedInput;
 use Reinfi\OpenApiModels\Configuration\ConfigurationBuilder;
 use Reinfi\OpenApiModels\Generator\ClassGenerator;
 use Reinfi\OpenApiModels\OutputFormatter\FormatterFactory;
 use Reinfi\OpenApiModels\Parser\Parser;
 use Reinfi\OpenApiModels\Validate\Validator;
 use Symfony\Component\Console\Command\Command;
+use Symfony\Component\Console\Exception\InvalidOptionException;
 use Symfony\Component\Console\Input\InputInterface;
 use Symfony\Component\Console\Input\InputOption;
 use Symfony\Component\Console\Output\OutputInterface;
@@ -50,12 +50,13 @@ class ValidateCommand extends Command
 
     protected function execute(InputInterface $input, OutputInterface $output): int
     {
-        $typedInput = TypedInput::fromInput($input);
+        $config = $input->getOption('config');
 
-        $configuration = $this->configurationBuilder->buildFromFile(
-            $typedInput->getOption('config')
-                ->asNonEmptyString()
-        );
+        if (! is_string($config) || $config === '') {
+            throw new InvalidOptionException('The "--config" option requires a non-empty value.');
+        }
+
+        $configuration = $this->configurationBuilder->buildFromFile($config);
 
         $parserResult = $this->parser->parse($configuration);
 
@@ -63,10 +64,13 @@ class ValidateCommand extends Command
 
         $validationResult = $this->validator->validate($configuration, $models);
 
-        $outputFormatter = $this->formatterFactory->create(
-            $typedInput->getOption('output-format')
-                ->asNonEmptyStringOrNull()
-        );
+        $outputFormat = $input->getOption('output-format');
+
+        if ($outputFormat !== null && (! is_string($outputFormat) || $outputFormat === '')) {
+            throw new InvalidOptionException('The "--output-format" option requires a non-empty value.');
+        }
+
+        $outputFormatter = $this->formatterFactory->create($outputFormat);
 
         return $outputFormatter->formatOutput($validationResult, new SymfonyStyle($input, $output));
     }

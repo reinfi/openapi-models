@@ -5,7 +5,6 @@ declare(strict_types=1);
 namespace Reinfi\OpenApiModels\Command;
 
 use Composer\InstalledVersions;
-use MichaelPetri\TypedInput\TypedInput;
 use Mthole\OpenApiMerge\FileHandling\File;
 use Nette\PhpGenerator\ClassType;
 use Nette\PhpGenerator\EnumType;
@@ -19,6 +18,7 @@ use Reinfi\OpenApiModels\Model\ClassModel;
 use Reinfi\OpenApiModels\Parser\Parser;
 use Reinfi\OpenApiModels\Writer\ClassWriter;
 use Symfony\Component\Console\Command\Command;
+use Symfony\Component\Console\Exception\InvalidOptionException;
 use Symfony\Component\Console\Input\InputInterface;
 use Symfony\Component\Console\Input\InputOption;
 use Symfony\Component\Console\Output\OutputInterface;
@@ -50,8 +50,6 @@ class GenerateCommand extends Command
 
     protected function execute(InputInterface $input, OutputInterface $output): int
     {
-        $typedInput = TypedInput::fromInput($input);
-
         $io = new SymfonyStyle($input, $output);
 
         $io->info(
@@ -60,10 +58,13 @@ class GenerateCommand extends Command
             ) ?? 'dev')
         );
 
-        $configuration = $this->configurationBuilder->buildFromFile(
-            $typedInput->getOption('config')
-                ->asNonEmptyString()
-        );
+        $config = $input->getOption('config');
+
+        if (! is_string($config) || $config === '') {
+            throw new InvalidOptionException('The "--config" option requires a non-empty value.');
+        }
+
+        $configuration = $this->configurationBuilder->buildFromFile($config);
 
         $this->outputConfiguration($io, $configuration);
 
